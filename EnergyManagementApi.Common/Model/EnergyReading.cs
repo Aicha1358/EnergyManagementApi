@@ -12,6 +12,7 @@ namespace EnergyManagementApi.Common.Model
         public decimal ActiveKwh { get; set; }
         public decimal StandbyKwh { get; set; }
         public decimal TotalKwh { get; set; }
+        /// <summary>Power drawn while running in this hour (W), as a smart plug reports it; standby power if it only idled.</summary>
         public decimal AvgPowerW { get; set; }
         public decimal CostTl { get; set; }
 

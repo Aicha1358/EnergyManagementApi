@@ -14,6 +14,9 @@ namespace EnergyManagementApi.DataAccess.Interfaces
     /// <summary>Use of one appliance on one outlet in one hour of the day (0-23), summed over the days.</summary>
     public record HourlyConsumerTotal(int OutletId, int? DeviceId, int Hour, decimal TotalKwh, decimal StandbyKwh);
 
+    /// <summary>Use of an outlet by no registered appliance on one day, and the average power drawn while it ran.</summary>
+    public record UnidentifiedLoadDay(int OutletId, DateOnly Date, decimal TotalKwh, decimal RunningPowerW);
+
     /// <summary>
     /// energy_readings is the largest table (one row per outlet, appliance and hour), so it gets
     /// set-based queries and a bulk insert instead of the generic per-entity methods.
@@ -28,5 +31,6 @@ namespace EnergyManagementApi.DataAccess.Interfaces
         Task<IReadOnlyList<MonthlyTotal>> GetMonthlyTotalsAsync(int simulationId, CancellationToken cancellationToken = default);
         Task<IReadOnlyList<ConsumerTotal>> GetConsumerTotalsAsync(int simulationId, DateOnly from, DateOnly to, CancellationToken cancellationToken = default);
         Task<IReadOnlyList<HourlyConsumerTotal>> GetHourlyConsumerTotalsAsync(int simulationId, DateOnly from, DateOnly to, CancellationToken cancellationToken = default);
+        Task<IReadOnlyList<UnidentifiedLoadDay>> GetUnidentifiedLoadsAsync(int simulationId, DateOnly from, DateOnly to, CancellationToken cancellationToken = default);
     }
 }

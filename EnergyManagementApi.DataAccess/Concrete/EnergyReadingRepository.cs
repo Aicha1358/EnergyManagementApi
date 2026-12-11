@@ -109,6 +109,19 @@ namespace EnergyManagementApi.DataAccess.Concrete
                 .Select(g => new HourlyConsumerTotal(g.Key.OutletId, g.Key.DeviceId, g.Key.Hour, g.Sum(r => r.TotalKwh), g.Sum(r => r.StandbyKwh)))
                 .ToListAsync(cancellationToken);
 
+        public async Task<IReadOnlyList<UnidentifiedLoadDay>> GetUnidentifiedLoadsAsync(int simulationId, DateOnly from, DateOnly to, CancellationToken cancellationToken = default)
+        {
+            var rows = await InRange(simulationId, from, to)
+                .Where(r => r.DeviceId == null && r.ActiveKwh > 0)
+                .GroupBy(r => new { r.OutletId, r.ReadingTime.Date })
+                .Select(g => new { g.Key.OutletId, g.Key.Date, TotalKwh = g.Sum(r => r.TotalKwh), PowerW = g.Average(r => r.AvgPowerW) })
+                .ToListAsync(cancellationToken);
+            return rows
+                .Select(r => new UnidentifiedLoadDay(r.OutletId, DateOnly.FromDateTime(r.Date), r.TotalKwh, Math.Round(r.PowerW, 0)))
+                .OrderBy(r => r.Date).ThenBy(r => r.OutletId)
+                .ToList();
+        }
+
         private IQueryable<EnergyReading> InRange(int simulationId, DateOnly? from, DateOnly? to)
         {
             var query = _table.AsNoTracking().Where(r => r.SimulationId == simulationId);

@@ -1,3 +1,4 @@
+using EnergyManagementApi.Common.Dto.Consumption;
 using EnergyManagementApi.Business.Helpers;
 using EnergyManagementApi.Business.Interfaces;
 using EnergyManagementApi.Business.Strategies.Simulation;
@@ -27,6 +28,7 @@ namespace EnergyManagementApi.Business.Concrete
         private readonly IScenarioProfileFactory _scenarioProfileFactory;
         private readonly IValidator<RunSimulationRequest> _validator;
         private readonly TimeProvider _timeProvider;
+        private readonly IAlertService _alertService;
         private readonly ILogger<SimulationService> _logger;
 
         public SimulationService(
@@ -43,6 +45,7 @@ namespace EnergyManagementApi.Business.Concrete
             IScenarioProfileFactory scenarioProfileFactory,
             IValidator<RunSimulationRequest> validator,
             TimeProvider timeProvider,
+            IAlertService alertService,
             ILogger<SimulationService> logger)
         {
             _simulationRepository = simulationRepository;
@@ -58,6 +61,7 @@ namespace EnergyManagementApi.Business.Concrete
             _scenarioProfileFactory = scenarioProfileFactory;
             _validator = validator;
             _timeProvider = timeProvider;
+            _alertService = alertService;
             _logger = logger;
         }
 
@@ -128,6 +132,16 @@ namespace EnergyManagementApi.Business.Concrete
                 _logger.LogError(ex, "Simulation {SimulationId} failed.", simulation.SimulationId);
                 await MarkFailedAsync(simulation.SimulationId);
                 throw;
+            }
+
+            try
+            {
+                // New data may cross a goal or show unusual use: raise the alerts now, as a meter would.
+                await _alertService.CheckHouseAsync(house.HouseId, new ConsumptionQuery { SimulationId = simulation.SimulationId }, cancellationToken);
+            }
+            catch (Exception ex) when (ex is not OperationCanceledException)
+            {
+                _logger.LogWarning(ex, "Alert check after simulation {SimulationId} failed.", simulation.SimulationId);
             }
 
             return await GetByIdAsync(simulation.SimulationId, cancellationToken);

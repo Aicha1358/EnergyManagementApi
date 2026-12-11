@@ -17,7 +17,8 @@ namespace EnergyManagementApi.Business.Concrete
         };
 
         // Typical power of appliances that are not registered (W); used for unidentified loads.
-        private static readonly int[] UnknownLoadPowers = { 900, 1200, 1500, 1800, 2000, 2200 };
+        // Most fall inside a catalogue power range (power-signature detection can suggest a match); 3500 W matches none.
+        private static readonly int[] UnknownLoadPowers = { 900, 1200, 1500, 1800, 2000, 2200, 3500 };
         private const double UnknownLoadDailyChance = 0.2;
 
         public IReadOnlyList<EnergyReading> Simulate(SimulationInput input)
@@ -213,7 +214,8 @@ namespace EnergyManagementApi.Business.Concrete
                     ActiveKwh = activeKwh,
                     StandbyKwh = standbyKwh,
                     TotalKwh = totalKwh,
-                    AvgPowerW = Math.Round(totalKwh * 1000, 2),
+                    // What a smart plug reports: the power drawn while running (standby power when it only idled).
+                    AvgPowerW = Math.Round((decimal)(active[hour] > 0 ? powerW : standbyW), 2),
                     CostTl = Math.Round(totalKwh * input.HourlyPrices[hour], 4)
                 });
             }

@@ -114,6 +114,8 @@ namespace EnergyManagementApi.Extensions
             services.AddScoped<IUsageProfileService, UsageProfileService>();
             services.AddScoped<IRecommendationService, RecommendationService>();
             services.AddScoped<IWhatIfService, WhatIfService>();
+            services.AddScoped<IAlertService, AlertService>();
+            services.AddScoped<IGoalService, GoalService>();
             services.AddHttpClient<IOpenMeteoClient, OpenMeteoClient>((provider, client) =>
                 client.Timeout = TimeSpan.FromSeconds(provider.GetRequiredService<Microsoft.Extensions.Options.IOptions<OpenMeteoOptions>>().Value.TimeoutSeconds));
             return services;
