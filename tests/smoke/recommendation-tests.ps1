@@ -79,8 +79,7 @@ Check "  not for the TV (under 1 kWh a month)" ((Find-Rec $r "Standby" $tv).Coun
 Check "Replacement: washing machine (C) and fridge (D)" ((Find-Rec $r "ApplianceReplacement" $washer).Count -eq 1 -and (Find-Rec $r "ApplianceReplacement" $fridge).Count -eq 1)
 Check "  not for the A+++ dishwasher or unknown classes" ((Find-Rec $r "ApplianceReplacement" $dish).Count -eq 0 -and (Find-Rec $r "ApplianceReplacement" $pc).Count -eq 0)
 Check "  fridge D -> A+++ saves 68% of its active use" ((Find-Rec $r "ApplianceReplacement" $fridge)[0].message -like "*68% less*")
-$tariffRecs = @($r.items | Where-Object recType -eq "TariffChange")
-Check "Tariff change: at most one, for the whole house" ($tariffRecs.Count -le 1 -and @($tariffRecs | Where-Object { $null -ne $_.deviceId }).Count -eq 0)
+Check "No tariff change: shifting on the three-rate tariff beats single-rate" (@($r.items | Where-Object recType -eq "TariffChange").Count -eq 0)
 Check "Pending total = sum of items" ([math]::Abs($r.pendingSavingTl - ($r.items | Measure-Object -Property estSavingTl -Sum).Sum) -lt 0.01)
 Check "Largest saving first" ($r.items[0].estSavingTl -ge $r.items[-1].estSavingTl)
 
@@ -120,6 +119,20 @@ $null = Expect "Simulate single-rate house" 200 (Invoke-Api POST "Simulation/Run
 $sl = (Expect "Generate" 200 (Invoke-Api POST "Recommendation/Generate/$s" $null $a)).Data
 foreach ($x in $sl.items) { Write-Host ("  {0,-20} {1,7} TL  {2}" -f $x.recType, $x.estSavingTl, $x.message) }
 Check "  no time shifting on a single-rate tariff" (@($sl.items | Where-Object recType -eq "TimeShifting").Count -eq 0)
+$st = @($sl.items | Where-Object recType -eq "TariffChange")
+Check "  three-rate tariff recommended together with running the washer at night" ($st.Count -eq 1 -and $st[0].message -like "*Three-rate*washing machine*22:00-06:00*" -and $null -eq $st[0].deviceId)
+
+Write-Host "`n--- Evening-heavy house without shiftable appliances ---"
+$e = New-House "Aksam Ev" 2
+$er = New-Room $e
+$null = Add-Device $e $er 7 "Oven" "A+"
+$null = Add-Device $e $er 15 "TV" "A+"
+$null = Add-Device $e $er 16 "Game console" "A+"
+$null = Expect "Simulate evening-heavy house" 200 (Invoke-Api POST "Simulation/Run" @{ houseId = $e; startDate = "2026-01-01"; endDate = "2026-01-31"; scenario = "Normal" } $a)
+$el = (Expect "Generate" 200 (Invoke-Api POST "Recommendation/Generate/$e" $null $a)).Data
+foreach ($x in $el.items) { Write-Host ("  {0,-20} {1,7} TL  {2}" -f $x.recType, $x.estSavingTl, $x.message) }
+$et = @($el.items | Where-Object recType -eq "TariffChange")
+Check "  single-rate recommended, nothing to shift" ($et.Count -eq 1 -and $et[0].message -like "*Single-rate*" -and $et[0].message -notlike "*running the*" -and $et[0].estSavingTl -gt 0)
 
 Write-Host "`n--- Access ---"
 Expect "B cannot generate for A's house" 404 (Invoke-Api POST "Recommendation/Generate/$h" $null $b) | Out-Null

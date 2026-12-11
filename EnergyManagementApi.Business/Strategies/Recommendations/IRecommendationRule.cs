@@ -1,3 +1,4 @@
+using EnergyManagementApi.Business.Analysis;
 using EnergyManagementApi.Common.Enum;
 
 namespace EnergyManagementApi.Business.Strategies.Recommendations
@@ -10,6 +11,6 @@ namespace EnergyManagementApi.Business.Strategies.Recommendations
     public interface IRecommendationRule
     {
         RecommendationType Type { get; }
-        IEnumerable<RecommendationCandidate> Evaluate(RecommendationContext context);
+        IEnumerable<RecommendationCandidate> Evaluate(HouseUsageProfile context);
     }
 }

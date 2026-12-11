@@ -111,7 +111,9 @@ namespace EnergyManagementApi.Extensions
             services.AddSingleton<IRecommendationRule, TariffChangeRule>();
             services.AddSingleton<IRecommendationRule, StandbyRule>();
             services.AddSingleton<IRecommendationRule, ApplianceReplacementRule>();
+            services.AddScoped<IUsageProfileService, UsageProfileService>();
             services.AddScoped<IRecommendationService, RecommendationService>();
+            services.AddScoped<IWhatIfService, WhatIfService>();
             services.AddHttpClient<IOpenMeteoClient, OpenMeteoClient>((provider, client) =>
                 client.Timeout = TimeSpan.FromSeconds(provider.GetRequiredService<Microsoft.Extensions.Options.IOptions<OpenMeteoOptions>>().Value.TimeoutSeconds));
             return services;

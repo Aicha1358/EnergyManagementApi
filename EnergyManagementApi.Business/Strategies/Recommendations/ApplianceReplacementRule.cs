@@ -1,3 +1,4 @@
+using EnergyManagementApi.Business.Analysis;
 using System.Globalization;
 using EnergyManagementApi.Common.Enum;
 
@@ -10,32 +11,25 @@ namespace EnergyManagementApi.Business.Strategies.Recommendations
     /// </summary>
     public class ApplianceReplacementRule : IRecommendationRule
     {
-        public const string TargetClass = "A+++";
+        public const string TargetClass = EnergyClassEfficiency.BestClass;
         public const decimal MinMonthlySavingKwh = 3m;
-
-        // Use of each class relative to A+++ (approximate, after the EU label steps).
-        private static readonly Dictionary<string, decimal> RelativeUse = new()
-        {
-            ["A+++"] = 1.00m, ["A++"] = 1.30m, ["A+"] = 1.60m, ["A"] = 1.90m, ["B"] = 2.30m,
-            ["C"] = 2.70m, ["D"] = 3.10m, ["E"] = 3.50m, ["F"] = 3.90m, ["G"] = 4.30m
-        };
 
         // A+ and better count as efficient enough.
         private static readonly HashSet<string> Efficient = new() { "A+++", "A++", "A+" };
 
         public RecommendationType Type => RecommendationType.ApplianceReplacement;
 
-        public IEnumerable<RecommendationCandidate> Evaluate(RecommendationContext context)
+        public IEnumerable<RecommendationCandidate> Evaluate(HouseUsageProfile context)
         {
             foreach (var usage in context.Appliances.Where(a => a.Device.IsActive))
             {
                 var energyClass = usage.Device.EnergyClass;
-                if (energyClass is null || Efficient.Contains(energyClass) || !RelativeUse.TryGetValue(energyClass, out var relative))
+                if (energyClass is null || Efficient.Contains(energyClass) || !EnergyClassEfficiency.IsKnown(energyClass))
                 {
                     continue;
                 }
 
-                var share = 1 - 1 / relative;
+                var share = EnergyClassEfficiency.SavingShareToBest(energyClass);
                 var activeByHour = Enumerable.Range(0, 24).Select(h => usage.TotalKwhByHour[h] - usage.StandbyKwhByHour[h]).ToArray();
                 var savingKwh = activeByHour.Sum() * share * context.MonthFactor;
                 if (savingKwh < MinMonthlySavingKwh)

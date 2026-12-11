@@ -1,3 +1,4 @@
+using EnergyManagementApi.Business.Analysis;
 using System.Globalization;
 using EnergyManagementApi.Common.Enum;
 
@@ -15,7 +16,7 @@ namespace EnergyManagementApi.Business.Strategies.Recommendations
 
         public RecommendationType Type => RecommendationType.Standby;
 
-        public IEnumerable<RecommendationCandidate> Evaluate(RecommendationContext context)
+        public IEnumerable<RecommendationCandidate> Evaluate(HouseUsageProfile context)
         {
             foreach (var usage in context.Appliances.Where(a => a.Device.IsActive))
             {

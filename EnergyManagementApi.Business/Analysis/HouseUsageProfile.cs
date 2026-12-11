@@ -1,6 +1,6 @@
 using EnergyManagementApi.Common.Model;
 
-namespace EnergyManagementApi.Business.Strategies.Recommendations
+namespace EnergyManagementApi.Business.Analysis
 {
     /// <summary>Hourly use of one appliance over the analysis window, by hour of the day (0-23).</summary>
     public class ApplianceUsage
@@ -17,8 +17,8 @@ namespace EnergyManagementApi.Business.Strategies.Recommendations
 
     public record TariffPrices(Tariff Tariff, decimal[] HourlyPrices);
 
-    /// <summary>Everything a rule needs, read once. Window totals are scaled to a 30-day month by <see cref="MonthFactor"/>.</summary>
-    public class RecommendationContext
+    /// <summary>A house's hourly use over an analysis window, shared by recommendations and What If. Window totals are scaled to a 30-day month by <see cref="MonthFactor"/>.</summary>
+    public class HouseUsageProfile
     {
         public const int MonthDays = 30;
 

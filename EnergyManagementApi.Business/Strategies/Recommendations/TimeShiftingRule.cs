@@ -1,3 +1,4 @@
+using EnergyManagementApi.Business.Analysis;
 using System.Globalization;
 using EnergyManagementApi.Common.Enum;
 
@@ -14,23 +15,12 @@ namespace EnergyManagementApi.Business.Strategies.Recommendations
 
         public RecommendationType Type => RecommendationType.TimeShifting;
 
-        public IEnumerable<RecommendationCandidate> Evaluate(RecommendationContext context)
+        public IEnumerable<RecommendationCandidate> Evaluate(HouseUsageProfile context)
         {
-            var prices = context.CurrentTariff.HourlyPrices;
-            var peakPrice = prices.Max();
-            var cheapestPrice = prices.Min();
-            if (peakPrice <= cheapestPrice)
+            var shifting = new LoadShifting(context, context.CurrentTariff.HourlyPrices);
+            foreach (var saving in shifting.Savings)
             {
-                yield break;
-            }
-
-            var peakHours = Enumerable.Range(0, 24).Where(h => prices[h] == peakPrice).ToList();
-            var cheapHours = Enumerable.Range(0, 24).Where(h => prices[h] == cheapestPrice).ToList();
-
-            foreach (var usage in context.Appliances.Where(a => a.Device.IsShiftable && a.Device.IsActive))
-            {
-                var peakKwh = peakHours.Sum(h => usage.TotalKwhByHour[h] - usage.StandbyKwhByHour[h]) * context.MonthFactor;
-                var savingTl = peakKwh * (peakPrice - cheapestPrice);
+                var savingTl = saving.SavingTl * context.MonthFactor;
                 if (savingTl < MinMonthlySavingTl)
                 {
                     continue;
@@ -38,22 +28,10 @@ namespace EnergyManagementApi.Business.Strategies.Recommendations
 
                 var message = string.Format(CultureInfo.InvariantCulture,
                     "{0} uses {1:0.#} kWh a month in peak hours ({2}). Running it in night hours ({3}) would save about {4:0} TL a month.",
-                    usage.Device.DeviceName, peakKwh, HourRange(peakHours), HourRange(cheapHours), savingTl);
-                yield return new RecommendationCandidate(Type, usage.Device.DeviceId, usage.OutletId, message, 0m, savingTl);
+                    saving.Usage.Device.DeviceName, saving.PeakKwh * context.MonthFactor,
+                    LoadShifting.HourRange(shifting.PeakHours), LoadShifting.HourRange(shifting.CheapHours), savingTl);
+                yield return new RecommendationCandidate(Type, saving.Usage.Device.DeviceId, saving.Usage.OutletId, message, 0m, savingTl);
             }
-        }
-
-        /// <summary>Hours as a clock range, e.g. 17,18,...,21 -> "17:00-22:00" and 22,23,0,...,5 -> "22:00-06:00".</summary>
-        public static string HourRange(IReadOnlyList<int> hours)
-        {
-            var set = hours.ToHashSet();
-            var start = hours.FirstOrDefault(h => !set.Contains((h + 23) % 24));
-            var end = start;
-            while (set.Contains(end % 24) && end - start < 24)
-            {
-                end++;
-            }
-            return $"{start:00}:00-{end % 24:00}:00";
         }
     }
 }
