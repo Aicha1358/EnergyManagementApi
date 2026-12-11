@@ -3,6 +3,7 @@ using EnergyManagementApi.Authorization;
 using EnergyManagementApi.Business.Concrete;
 using EnergyManagementApi.Business.Interfaces;
 using EnergyManagementApi.Business.Strategies.Forecasting;
+using EnergyManagementApi.Business.Strategies.Recommendations;
 using EnergyManagementApi.Business.Strategies.Simulation;
 using EnergyManagementApi.Business.Validation.Auth;
 using EnergyManagementApi.Common.Settings;
@@ -104,6 +105,13 @@ namespace EnergyManagementApi.Extensions
             services.AddSingleton<IConsumptionForecaster, MovingAverageForecaster>();
             services.AddSingleton<IForecasterSelector, ForecasterSelector>();
             services.AddScoped<IForecastService, ForecastService>();
+
+            // Recommendations: every registered rule runs
+            services.AddSingleton<IRecommendationRule, TimeShiftingRule>();
+            services.AddSingleton<IRecommendationRule, TariffChangeRule>();
+            services.AddSingleton<IRecommendationRule, StandbyRule>();
+            services.AddSingleton<IRecommendationRule, ApplianceReplacementRule>();
+            services.AddScoped<IRecommendationService, RecommendationService>();
             services.AddHttpClient<IOpenMeteoClient, OpenMeteoClient>((provider, client) =>
                 client.Timeout = TimeSpan.FromSeconds(provider.GetRequiredService<Microsoft.Extensions.Options.IOptions<OpenMeteoOptions>>().Value.TimeoutSeconds));
             return services;

@@ -103,6 +103,12 @@ namespace EnergyManagementApi.DataAccess.Concrete
                 .Select(g => new ConsumerTotal(g.Key.OutletId, g.Key.DeviceId, g.Sum(r => r.TotalKwh), g.Sum(r => r.StandbyKwh), g.Sum(r => r.CostTl)))
                 .ToListAsync(cancellationToken);
 
+        public async Task<IReadOnlyList<HourlyConsumerTotal>> GetHourlyConsumerTotalsAsync(int simulationId, DateOnly from, DateOnly to, CancellationToken cancellationToken = default)
+            => await InRange(simulationId, from, to)
+                .GroupBy(r => new { r.OutletId, r.DeviceId, r.ReadingTime.Hour })
+                .Select(g => new HourlyConsumerTotal(g.Key.OutletId, g.Key.DeviceId, g.Key.Hour, g.Sum(r => r.TotalKwh), g.Sum(r => r.StandbyKwh)))
+                .ToListAsync(cancellationToken);
+
         private IQueryable<EnergyReading> InRange(int simulationId, DateOnly? from, DateOnly? to)
         {
             var query = _table.AsNoTracking().Where(r => r.SimulationId == simulationId);
