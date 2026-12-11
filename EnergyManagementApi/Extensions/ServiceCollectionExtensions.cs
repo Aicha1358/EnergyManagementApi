@@ -2,6 +2,7 @@ using System.Text;
 using EnergyManagementApi.Authorization;
 using EnergyManagementApi.Business.Concrete;
 using EnergyManagementApi.Business.Interfaces;
+using EnergyManagementApi.Business.Strategies.Forecasting;
 using EnergyManagementApi.Business.Strategies.Simulation;
 using EnergyManagementApi.Business.Validation.Auth;
 using EnergyManagementApi.Common.Settings;
@@ -97,6 +98,12 @@ namespace EnergyManagementApi.Extensions
             services.AddScoped<IDashboardService, DashboardService>();
             services.AddScoped<IHeatMapService, HeatMapService>();
             services.AddScoped<IComparisonService, ComparisonService>();
+
+            // Forecast: one strategy per method, chosen by how much data there is
+            services.AddSingleton<IConsumptionForecaster, LinearRegressionForecaster>();
+            services.AddSingleton<IConsumptionForecaster, MovingAverageForecaster>();
+            services.AddSingleton<IForecasterSelector, ForecasterSelector>();
+            services.AddScoped<IForecastService, ForecastService>();
             services.AddHttpClient<IOpenMeteoClient, OpenMeteoClient>((provider, client) =>
                 client.Timeout = TimeSpan.FromSeconds(provider.GetRequiredService<Microsoft.Extensions.Options.IOptions<OpenMeteoOptions>>().Value.TimeoutSeconds));
             return services;
