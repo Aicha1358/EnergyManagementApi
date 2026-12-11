@@ -4,7 +4,12 @@ namespace EnergyManagementApi.DataAccess.Interfaces
 {
     public record SimulationTotals(int SimulationId, int ReadingCount, decimal TotalKwh, decimal TotalCostTl);
 
-    public record DailyTotal(DateOnly Date, decimal TotalKwh, decimal TotalCostTl);
+    public record DailyTotal(DateOnly Date, decimal TotalKwh, decimal StandbyKwh, decimal TotalCostTl);
+
+    public record MonthlyTotal(int Year, int Month, int DaysCovered, decimal TotalKwh, decimal TotalCostTl);
+
+    /// <summary>Use of one appliance on one outlet; DeviceId is null for unidentified loads.</summary>
+    public record ConsumerTotal(int OutletId, int? DeviceId, decimal TotalKwh, decimal StandbyKwh, decimal CostTl);
 
     /// <summary>
     /// energy_readings is the largest table (one row per outlet, appliance and hour), so it gets
@@ -15,6 +20,9 @@ namespace EnergyManagementApi.DataAccess.Interfaces
         Task BulkInsertAsync(IReadOnlyList<EnergyReading> readings, CancellationToken cancellationToken = default);
         Task<int> DeleteBySimulationAsync(int simulationId, CancellationToken cancellationToken = default);
         Task<IReadOnlyList<SimulationTotals>> GetSimulationTotalsAsync(IReadOnlyCollection<int> simulationIds, CancellationToken cancellationToken = default);
-        Task<IReadOnlyList<DailyTotal>> GetDailyTotalsAsync(int simulationId, CancellationToken cancellationToken = default);
+        /// <summary>Daily totals, optionally limited to the dates from..to (inclusive).</summary>
+        Task<IReadOnlyList<DailyTotal>> GetDailyTotalsAsync(int simulationId, DateOnly? from = null, DateOnly? to = null, CancellationToken cancellationToken = default);
+        Task<IReadOnlyList<MonthlyTotal>> GetMonthlyTotalsAsync(int simulationId, CancellationToken cancellationToken = default);
+        Task<IReadOnlyList<ConsumerTotal>> GetConsumerTotalsAsync(int simulationId, DateOnly from, DateOnly to, CancellationToken cancellationToken = default);
     }
 }

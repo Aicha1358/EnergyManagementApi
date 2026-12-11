@@ -150,7 +150,7 @@ namespace EnergyManagementApi.Business.Concrete
         public async Task<IReadOnlyList<DailyConsumptionDto>> GetDailyAsync(int simulationId, CancellationToken cancellationToken = default)
         {
             await FindViewableAsync(simulationId, cancellationToken);
-            return (await _readingRepository.GetDailyTotalsAsync(simulationId, cancellationToken))
+            return (await _readingRepository.GetDailyTotalsAsync(simulationId, cancellationToken: cancellationToken))
                 .Select(d => new DailyConsumptionDto { Date = d.Date, TotalKwh = Math.Round(d.TotalKwh, 3), TotalCostTl = Math.Round(d.TotalCostTl, 2) })
                 .ToList();
         }

@@ -78,15 +78,45 @@ namespace EnergyManagementApi.DataAccess.Concrete
                 .Select(g => new SimulationTotals(g.Key, g.Count(), g.Sum(r => r.TotalKwh), g.Sum(r => r.CostTl)))
                 .ToListAsync(cancellationToken);
 
-        public async Task<IReadOnlyList<DailyTotal>> GetDailyTotalsAsync(int simulationId, CancellationToken cancellationToken = default)
+        public async Task<IReadOnlyList<DailyTotal>> GetDailyTotalsAsync(int simulationId, DateOnly? from = null, DateOnly? to = null, CancellationToken cancellationToken = default)
         {
-            var rows = await _table.AsNoTracking()
-                .Where(r => r.SimulationId == simulationId)
+            var rows = await InRange(simulationId, from, to)
                 .GroupBy(r => r.ReadingTime.Date)
-                .Select(g => new { Day = g.Key, Kwh = g.Sum(r => r.TotalKwh), Cost = g.Sum(r => r.CostTl) })
+                .Select(g => new { Day = g.Key, Kwh = g.Sum(r => r.TotalKwh), Standby = g.Sum(r => r.StandbyKwh), Cost = g.Sum(r => r.CostTl) })
                 .OrderBy(x => x.Day)
                 .ToListAsync(cancellationToken);
-            return rows.Select(x => new DailyTotal(DateOnly.FromDateTime(x.Day), x.Kwh, x.Cost)).ToList();
+            return rows.Select(x => new DailyTotal(DateOnly.FromDateTime(x.Day), x.Kwh, x.Standby, x.Cost)).ToList();
+        }
+
+        public async Task<IReadOnlyList<MonthlyTotal>> GetMonthlyTotalsAsync(int simulationId, CancellationToken cancellationToken = default)
+        {
+            var days = await GetDailyTotalsAsync(simulationId, cancellationToken: cancellationToken);
+            return days.GroupBy(d => new { d.Date.Year, d.Date.Month })
+                .OrderBy(g => g.Key.Year).ThenBy(g => g.Key.Month)
+                .Select(g => new MonthlyTotal(g.Key.Year, g.Key.Month, g.Count(), g.Sum(d => d.TotalKwh), g.Sum(d => d.TotalCostTl)))
+                .ToList();
+        }
+
+        public async Task<IReadOnlyList<ConsumerTotal>> GetConsumerTotalsAsync(int simulationId, DateOnly from, DateOnly to, CancellationToken cancellationToken = default)
+            => await InRange(simulationId, from, to)
+                .GroupBy(r => new { r.OutletId, r.DeviceId })
+                .Select(g => new ConsumerTotal(g.Key.OutletId, g.Key.DeviceId, g.Sum(r => r.TotalKwh), g.Sum(r => r.StandbyKwh), g.Sum(r => r.CostTl)))
+                .ToListAsync(cancellationToken);
+
+        private IQueryable<EnergyReading> InRange(int simulationId, DateOnly? from, DateOnly? to)
+        {
+            var query = _table.AsNoTracking().Where(r => r.SimulationId == simulationId);
+            if (from.HasValue)
+            {
+                var start = from.Value.ToDateTime(TimeOnly.MinValue);
+                query = query.Where(r => r.ReadingTime >= start);
+            }
+            if (to.HasValue)
+            {
+                var endExclusive = to.Value.AddDays(1).ToDateTime(TimeOnly.MinValue);
+                query = query.Where(r => r.ReadingTime < endExclusive);
+            }
+            return query;
         }
     }
 }
