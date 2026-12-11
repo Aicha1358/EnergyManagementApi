@@ -96,6 +96,7 @@ namespace EnergyManagementApi.Extensions
             services.AddScoped<IConsumptionSourceService, ConsumptionSourceService>();
             services.AddScoped<IDashboardService, DashboardService>();
             services.AddScoped<IHeatMapService, HeatMapService>();
+            services.AddScoped<IComparisonService, ComparisonService>();
             services.AddHttpClient<IOpenMeteoClient, OpenMeteoClient>((provider, client) =>
                 client.Timeout = TimeSpan.FromSeconds(provider.GetRequiredService<Microsoft.Extensions.Options.IOptions<OpenMeteoOptions>>().Value.TimeoutSeconds));
             return services;
