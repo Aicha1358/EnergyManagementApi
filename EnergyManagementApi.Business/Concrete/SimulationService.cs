@@ -1,3 +1,4 @@
+using EnergyManagementApi.Common.Constants;
 using EnergyManagementApi.Common.Dto.Consumption;
 using EnergyManagementApi.Business.Helpers;
 using EnergyManagementApi.Business.Interfaces;
@@ -69,6 +70,12 @@ namespace EnergyManagementApi.Business.Concrete
         {
             await _validator.EnsureValidAsync(request, cancellationToken);
             var house = await _houseAccessService.GetEditableHouseAsync(request.HouseId, cancellationToken);
+
+            var existing = await _simulationRepository.CountAsync(p => p.HouseId == house.HouseId, cancellationToken);
+            if (existing >= SimulationLimits.MaxPerHouse)
+            {
+                throw new BusinessRuleException($"A house can keep at most {SimulationLimits.MaxPerHouse} simulations. Delete an older one first.");
+            }
 
             // Appliances count where they are plugged in now; unplugged or inactive ones use no energy.
             var outlets = (await _outletRepository.GetWhere(p => p.Room!.HouseId == house.HouseId && p.IsActive)).ToList();

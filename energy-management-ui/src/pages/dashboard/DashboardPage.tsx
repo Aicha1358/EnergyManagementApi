@@ -10,6 +10,7 @@ import { NoData, NoHouse } from "../../components/NoHouse";
 import { Banner, KpiCard, PageHeader, PageLoader, ProgressBar } from "../../components/ui";
 import { useHouse } from "../../layout/HouseContext";
 import { fmtDate, fmtDay, fmtKwh, fmtNum, fmtPercent, fmtTl, monthName, words } from "../../lib/format";
+import { DateInput, SimulationSelect } from "../../components/pickers";
 
 export function DashboardPage() {
   const { house, loading: housesLoading } = useHouse();
@@ -45,22 +46,9 @@ export function DashboardPage() {
         subtitle={d && <>As of <b className="font-medium text-slate-700">{fmtDate(d.asOf)}</b> · {words(d.scenario)} scenario</>}
         actions={
           <>
-            <select className="input w-auto" value={simulationId ?? d?.simulationId ?? ""} onChange={(e) => { setSimulationId(Number(e.target.value)); setAsOf(undefined); }}>
-              {completed.map((s) => (
-                <option key={s.simulationId} value={s.simulationId}>
-                  {fmtDate(s.startDate)} – {fmtDate(s.endDate)} · {words(s.scenario)}
-                </option>
-              ))}
-            </select>
+            <SimulationSelect simulations={completed} value={simulationId ?? d?.simulationId} onChange={(id) => { setSimulationId(id); setAsOf(undefined); }} />
             {selected && (
-              <input
-                type="date"
-                className="input w-auto"
-                min={selected.startDate}
-                max={selected.endDate}
-                value={asOf ?? d?.asOf ?? ""}
-                onChange={(e) => setAsOf(e.target.value || undefined)}
-              />
+              <DateInput min={selected.startDate} max={selected.endDate} value={asOf ?? d?.asOf} onChange={setAsOf} />
             )}
           </>
         }

@@ -8,6 +8,7 @@ import { NoHouse } from "../../components/NoHouse";
 import { Banner, ConfirmButton, Field, PageHeader, PageLoader, Spinner } from "../../components/ui";
 import { useHouse } from "../../layout/HouseContext";
 import { fmtDate, fmtDateTime, fmtKwh, fmtNum, fmtTl, toIsoDate, words } from "../../lib/format";
+import { DateInput } from "../../components/pickers";
 
 const scenarios: { value: ScenarioType; text: string }[] = [
   { value: "Normal", text: "Typical daily life" },
@@ -16,6 +17,9 @@ const scenarios: { value: ScenarioType; text: string }[] = [
   { value: "Holiday", text: "Nobody home, only always-on appliances" },
   { value: "Saving", text: "Careful use, fewer hours and less standby" },
 ];
+
+/** Same limit as the API (SimulationLimits.MaxPerHouse). */
+const maxSimulations = 10;
 
 const statusStyle: Record<SimulationStatus, { cls: string; icon: typeof Clock }> = {
   Pending: { cls: "bg-slate-100 text-slate-600", icon: Clock },
@@ -47,6 +51,8 @@ export function SimulationsPage() {
 
   if (loading) return <PageLoader />;
   if (!house) return <NoHouse />;
+  const count = list.data?.length ?? 0;
+  const full = count >= maxSimulations;
 
   function submit(e: FormEvent) {
     e.preventDefault();
@@ -60,8 +66,8 @@ export function SimulationsPage() {
         <form onSubmit={submit} className="card space-y-4 p-5 lg:col-span-2">
           <h2 className="font-semibold text-slate-900">New simulation</h2>
           <div className="grid grid-cols-2 gap-3">
-            <Field label="From"><input className="input" type="date" required value={form.startDate} onChange={(e) => setForm({ ...form, startDate: e.target.value })} /></Field>
-            <Field label="To"><input className="input" type="date" required value={form.endDate} onChange={(e) => setForm({ ...form, endDate: e.target.value })} /></Field>
+            <Field label="From"><DateInput className="w-full" value={form.startDate} onChange={(d) => setForm({ ...form, startDate: d })} /></Field>
+            <Field label="To"><DateInput className="w-full" min={form.startDate} value={form.endDate} onChange={(d) => setForm({ ...form, endDate: d })} /></Field>
           </div>
           <p className="-mt-2 text-xs text-slate-400">Up to 366 days. Past dates use observed temperatures, future ones the forecast or seasonal averages.</p>
           <div>
@@ -91,14 +97,18 @@ export function SimulationsPage() {
               {fmtNum(run.data.readingCount)} readings generated, {fmtKwh(run.data.totalKwh)} in total. <Link to="/dashboard" className="font-medium underline">Open the dashboard</Link>
             </Banner>
           )}
-          <button className="btn-primary w-full" disabled={run.isPending}>
+          {full && <Banner>This house already keeps {maxSimulations} simulations. Delete an older one to run a new one.</Banner>}
+          <button className="btn-primary w-full" disabled={run.isPending || full}>
             {run.isPending ? <Spinner className="h-4 w-4 text-white" /> : <PlayCircle className="h-4 w-4" />}
             {run.isPending ? "Simulating…" : "Run simulation"}
           </button>
         </form>
 
         <div className="card overflow-hidden lg:col-span-3">
-          <div className="border-b border-slate-100 px-5 py-4"><h2 className="font-semibold text-slate-900">Previous simulations</h2></div>
+          <div className="flex items-baseline justify-between border-b border-slate-100 px-5 py-4">
+            <h2 className="font-semibold text-slate-900">Previous simulations</h2>
+            <span className={`text-xs tabular-nums ${full ? "font-medium text-rose-600" : "text-slate-400"}`}>{count} of {maxSimulations} · delete old ones with the bin icon</span>
+          </div>
           {list.isLoading ? <PageLoader /> : (list.data ?? []).length === 0 ? (
             <p className="px-5 py-10 text-center text-sm text-slate-500">No simulations yet. The newest completed one feeds the dashboard.</p>
           ) : (

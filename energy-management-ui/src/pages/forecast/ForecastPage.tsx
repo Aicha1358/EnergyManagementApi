@@ -1,23 +1,47 @@
 import { useQuery } from "@tanstack/react-query";
-import { CartesianGrid, ComposedChart, Legend, Line, ResponsiveContainer, Tooltip, XAxis, YAxis, Area } from "recharts";
+import { Area, CartesianGrid, ComposedChart, Legend, Line, ReferenceLine, ResponsiveContainer, Tooltip, XAxis, YAxis } from "recharts";
 import { Gauge, Sigma, Thermometer, TrendingUp } from "lucide-react";
 import { ApiError } from "../../api/client";
 import { forecastApi } from "../../api/endpoints";
+import type { Forecast } from "../../api/types";
 import { axisProps, chartColors, ChartTooltip } from "../../components/charts";
 import { NoData, NoHouse } from "../../components/NoHouse";
 import { SimulationPicker, useConsumptionQuery } from "../../components/SimulationPicker";
 import { KpiCard, PageHeader, PageLoader } from "../../components/ui";
 import { useHouse } from "../../layout/HouseContext";
-import { fmtDate, fmtDay, fmtKwh, fmtNum, fmtPercent, fmtTl, parseDateOnly } from "../../lib/format";
+import { fmtDate, fmtDay, fmtKwh, fmtNum, fmtPercent, fmtTl, parseDateOnly, toIsoDate } from "../../lib/format";
 
 interface Point {
   date: string;
+  /** Use measured in the simulation (past days only). */
   actual?: number;
-  tracked?: number;
-  predicted?: number;
+  /** The model's prediction for the day: made earlier for past days, made now for the days ahead. */
+  forecast?: number;
+  /** Same as forecast, but only on the days ahead (for the shaded area). */
+  ahead?: number;
+  past?: boolean;
+  errorPercent?: number | null;
   temperature?: number;
   cost?: number;
   source?: string;
+}
+
+/** One point per calendar day, so days without data show as gaps instead of being skipped. */
+function buildPoints(f: Forecast): Point[] {
+  const byDate = new Map<string, Point>();
+  for (const t of f.tracked) {
+    byDate.set(t.date, { date: t.date, actual: t.actualKwh, forecast: t.predictedKwh, past: true, errorPercent: t.errorPercent, temperature: t.temperatureC ?? undefined });
+  }
+  for (const d of f.days) {
+    byDate.set(d.date, { date: d.date, forecast: d.predictedKwh, ahead: d.predictedKwh, temperature: d.temperatureC, cost: d.predictedCostTl, source: d.temperatureSource });
+  }
+  const dates = [...byDate.keys(), f.asOf].sort();
+  const points: Point[] = [];
+  for (let day = parseDateOnly(dates[0]); toIsoDate(day) <= dates[dates.length - 1]; day.setDate(day.getDate() + 1)) {
+    const iso = toIsoDate(day);
+    points.push(byDate.get(iso) ?? { date: iso });
+  }
+  return points;
 }
 
 const sourceText: Record<string, string> = { Observed: "observed", Forecast: "weather forecast", Seasonal: "seasonal average" };
@@ -40,14 +64,7 @@ export function ForecastPage() {
   const f = forecast.data;
   if (!f) return null;
 
-  // Past days: what the model would have predicted vs what happened; then the days ahead.
-  const points: Point[] = [
-    ...f.tracked.map((t) => ({ date: t.date, actual: t.actualKwh, tracked: t.predictedKwh })),
-    ...f.days.map((d) => ({ date: d.date, predicted: d.predictedKwh, temperature: d.temperatureC, cost: d.predictedCostTl, source: d.temperatureSource })),
-  ];
-  // Join the two lines at "today".
-  const lastTracked = points[f.tracked.length - 1];
-  if (lastTracked && f.days.length) lastTracked.predicted = lastTracked.actual;
+  const points = buildPoints(f);
 
   const weekKwh = f.days.slice(0, 7).reduce((s, d) => s + d.predictedKwh, 0);
   const weekTl = f.days.slice(0, 7).reduce((s, d) => s + d.predictedCostTl, 0);
@@ -83,11 +100,11 @@ export function ForecastPage() {
       <div className="card mt-5 p-5">
         <div className="mb-4 flex flex-wrap items-baseline justify-between gap-2">
           <h2 className="font-semibold">Actual and expected use</h2>
-          <span className="text-xs text-slate-400">kWh per day · temperature on the right axis{f.tracked.length === 0 && " · earlier forecasts are compared with what happened once their days have passed"}</span>
+          <span className="text-xs text-slate-400">kWh per day · temperature on the right axis</span>
         </div>
         <div className="h-80">
           <ResponsiveContainer>
-            <ComposedChart data={points}>
+            <ComposedChart data={points} margin={{ top: 22, right: 4, left: 0, bottom: 0 }}>
               <defs>
                 <linearGradient id="fcArea" x1="0" y1="0" x2="0" y2="1">
                   <stop offset="0%" stopColor={chartColors.brand} stopOpacity={0.25} />
@@ -95,7 +112,7 @@ export function ForecastPage() {
                 </linearGradient>
               </defs>
               <CartesianGrid vertical={false} stroke={chartColors.grid} />
-              <XAxis dataKey="date" {...axisProps} tickFormatter={(v: string) => fmtDay(v)} minTickGap={24} />
+              <XAxis dataKey="date" {...axisProps} tickFormatter={(v: string) => fmtDay(v)} minTickGap={24} padding={{ left: 16, right: 16 }} />
               <YAxis yAxisId="kwh" {...axisProps} width={36} />
               <YAxis yAxisId="temp" orientation="right" {...axisProps} width={36} unit="°" />
               <Tooltip
@@ -104,21 +121,31 @@ export function ForecastPage() {
                   if (!p) return null;
                   const rows = [
                     p.actual != null && { name: "Actual", value: fmtKwh(p.actual, 2), color: chartColors.brandDark },
-                    p.tracked != null && { name: "Model said", value: fmtKwh(p.tracked, 2), color: chartColors.axis },
-                    p.cost != null && { name: "Expected", value: `${fmtKwh(p.predicted, 2)} · ${fmtTl(p.cost)}`, color: chartColors.brand },
-                    p.temperature != null && { name: "Temperature", value: `${fmtNum(p.temperature, 1)} °C (${sourceText[p.source ?? ""] ?? p.source})`, color: chartColors.amber },
+                    p.forecast != null && p.past && { name: "Forecast (made earlier)", value: `${fmtKwh(p.forecast, 2)}${p.errorPercent != null ? ` · ${fmtPercent(p.errorPercent)} off` : ""}`, color: chartColors.brand },
+                    p.forecast != null && !p.past && { name: "Forecast", value: `${fmtKwh(p.forecast, 2)}${p.cost != null ? ` · ${fmtTl(p.cost)}` : ""}`, color: chartColors.brand },
+                    p.temperature != null && { name: "Temperature", value: `${fmtNum(p.temperature, 1)} °C${p.source ? ` (${sourceText[p.source] ?? p.source})` : ""}`, color: chartColors.amber },
                   ].filter(Boolean) as { name: string; value: string; color: string }[];
+                  if (rows.length === 0) rows.push({ name: "No data", value: "this day was not forecast", color: chartColors.axis });
                   return <ChartTooltip active={active} label={parseDateOnly(p.date).toLocaleDateString("en-GB", { weekday: "short", day: "2-digit", month: "short" })} rows={rows} />;
                 }}
               />
               <Legend iconType="circle" wrapperStyle={{ fontSize: 12 }} />
-              {f.tracked.length > 0 && <Line yAxisId="kwh" dataKey="actual" name="Actual" stroke={chartColors.brandDark} strokeWidth={2} dot={false} />}
-              {f.tracked.length > 0 && <Line yAxisId="kwh" dataKey="tracked" name="Model said" stroke={chartColors.axis} strokeDasharray="4 4" strokeWidth={1.5} dot={false} />}
-              <Area yAxisId="kwh" dataKey="predicted" name="Expected" stroke={chartColors.brand} strokeWidth={2} strokeDasharray="6 3" fill="url(#fcArea)" connectNulls={false} />
-              <Line yAxisId="temp" dataKey="temperature" name="Temperature" stroke={chartColors.amber} strokeWidth={1.5} dot={false} />
+              <ReferenceLine yAxisId="kwh" x={f.asOf} stroke={chartColors.axis} strokeDasharray="2 3" label={{ value: "Today", position: "top", offset: 8, fontSize: 11, fill: chartColors.axis }} />
+              <Area yAxisId="kwh" dataKey="ahead" name="Days ahead" tooltipType="none" stroke="none" fill="url(#fcArea)" connectNulls={false} isAnimationActive={false} />
+              {f.tracked.length > 0 && <Line yAxisId="kwh" dataKey="actual" name="Actual" stroke={chartColors.brandDark} strokeWidth={2.5} dot={{ r: 2 }} connectNulls={false} />}
+              <Line yAxisId="kwh" dataKey="forecast" name="Forecast" stroke={chartColors.brand} strokeWidth={2} strokeDasharray="6 3" dot={{ r: 2 }} connectNulls={false} />
+              <Line yAxisId="temp" dataKey="temperature" name="Temperature" stroke={chartColors.amber} strokeWidth={1.5} dot={false} connectNulls={false} />
             </ComposedChart>
           </ResponsiveContainer>
         </div>
+        <p className="mt-3 text-xs leading-relaxed text-slate-500">
+          <b className="font-medium text-slate-600">Actual</b> is what the simulation measured. <b className="font-medium text-slate-600">Forecast</b> is the model's prediction:
+          left of today it is the forecast saved earlier for that day, so the gap between the two lines is the model's error; right of today it is the new forecast.
+          Past days are compared only if a forecast was made for them earlier (by opening this page with an earlier date); other days stay empty.
+          The shaded <b className="font-medium text-slate-600">Days ahead</b> area marks the forecast period.
+          <b className="font-medium text-slate-600"> Temperature</b> (right axis) is the day's average in the house's city: measured for past days, from the weather forecast or the seasonal average ahead.
+          The model predicts use from it, so colder days mean more heating and higher use.
+        </p>
       </div>
 
       <div className="card mt-5 overflow-hidden">

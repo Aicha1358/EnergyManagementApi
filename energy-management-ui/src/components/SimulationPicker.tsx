@@ -1,7 +1,7 @@
 import { useEffect, useState } from "react";
 import { useQuery } from "@tanstack/react-query";
 import { simulationApi, type ConsumptionQuery } from "../api/endpoints";
-import { fmtDate, words } from "../lib/format";
+import { DateInput, SimulationSelect } from "./pickers";
 
 /** Selected simulation and "as of" date, reset when the house changes. */
 export function useConsumptionQuery(houseId?: number) {
@@ -26,20 +26,10 @@ export function SimulationPicker({ houseId, current, onChange, showDate = true }
 
   return (
     <>
-      <select className="input w-auto" value={current?.simulationId ?? ""} onChange={(e) => onChange({ simulationId: Number(e.target.value) })}>
-        {completed.map((s) => (
-          <option key={s.simulationId} value={s.simulationId}>{fmtDate(s.startDate)} – {fmtDate(s.endDate)} · {words(s.scenario)}</option>
-        ))}
-      </select>
+      {/* No simulation picked yet: the API uses the newest completed one, which comes first. */}
+      <SimulationSelect simulations={completed} value={current?.simulationId ?? completed[0]?.simulationId} onChange={(id) => onChange({ simulationId: id })} />
       {showDate && selected && current?.asOf && (
-        <input
-          type="date"
-          className="input w-auto"
-          min={selected.startDate}
-          max={selected.endDate}
-          value={current.asOf}
-          onChange={(e) => e.target.value && onChange({ simulationId: selected.simulationId, asOf: e.target.value })}
-        />
+        <DateInput min={selected.startDate} max={selected.endDate} value={current.asOf} onChange={(d) => onChange({ simulationId: selected.simulationId, asOf: d })} />
       )}
     </>
   );

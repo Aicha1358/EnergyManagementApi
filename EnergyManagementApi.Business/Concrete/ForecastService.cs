@@ -83,6 +83,13 @@ namespace EnergyManagementApi.Business.Concrete
 
             await SaveForecastsAsync(houseId, days, forecaster, cancellationToken);
             var tracked = await TrackPastForecastsAsync(houseId, source, daily, cancellationToken);
+            foreach (var day in tracked)
+            {
+                if (temperatures.TryGetValue(day.Date, out var temperature))
+                {
+                    day.TemperatureC = Math.Round((decimal)temperature.AvgTempC, 1);
+                }
+            }
             var (mape, mapeDays) = Backtest(samples, asOf);
 
             return new ForecastDto

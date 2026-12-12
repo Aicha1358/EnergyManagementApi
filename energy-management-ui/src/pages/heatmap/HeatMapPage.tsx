@@ -9,7 +9,8 @@ import { heatColor, roomIcon } from "../../components/floorplan/roomStyle";
 import { NoData, NoHouse } from "../../components/NoHouse";
 import { EmptyState, PageHeader, PageLoader, ProgressBar, Spinner } from "../../components/ui";
 import { useHouse } from "../../layout/HouseContext";
-import { fmtDate, fmtKwh, fmtPercent, fmtTl, parseDateOnly, words } from "../../lib/format";
+import { fmtDate, fmtKwh, fmtPercent, fmtTl, parseDateOnly } from "../../lib/format";
+import { DateInput, SimulationSelect } from "../../components/pickers";
 
 function Change({ value }: { value?: number | null }) {
   if (value == null) return <span className="text-slate-400">no previous month</span>;
@@ -80,10 +81,8 @@ export function HeatMapPage() {
         subtitle={<>Where the electricity of {house.houseName} went in <b className="font-medium text-slate-700">{month}</b>, up to {fmtDate(h.asOf)}</>}
         actions={
           <>
-            <select className="input w-auto" value={h.simulationId} onChange={(e) => { setSimulationId(Number(e.target.value)); setAsOf(undefined); }}>
-              {completed.map((s) => <option key={s.simulationId} value={s.simulationId}>{fmtDate(s.startDate)} – {fmtDate(s.endDate)} · {words(s.scenario)}</option>)}
-            </select>
-            {selected && <input type="date" className="input w-auto" min={selected.startDate} max={selected.endDate} value={h.asOf} onChange={(e) => e.target.value && setAsOf(e.target.value)} />}
+            <SimulationSelect simulations={completed} value={h.simulationId} onChange={(id) => { setSimulationId(id); setAsOf(undefined); }} />
+            {selected && <DateInput min={selected.startDate} max={selected.endDate} value={h.asOf} onChange={setAsOf} />}
           </>
         }
       />

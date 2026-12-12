@@ -8,6 +8,7 @@ import { Banner, KpiCard, PageHeader, PageLoader, ProgressBar, Spinner } from ".
 import { useHouse } from "../../layout/HouseContext";
 import { fmtDate, fmtDateTime, fmtKwh, fmtNum, fmtPercent, fmtTl, monthName, words } from "../../lib/format";
 import { recTypeInfo } from "../recommendations/RecommendationsPage";
+import { DateInput, SimulationSelect } from "../../components/pickers";
 
 interface ReportRange {
   simulationId?: number;
@@ -51,20 +52,18 @@ export function ReportsPage() {
       />
 
       <div className="card mb-5 flex flex-wrap items-end gap-3 p-4">
-        <label className="min-w-64 flex-1">
+        <div className="min-w-64 flex-1">
           <span className="label">Simulation</span>
-          <select className="input" value={selected?.simulationId ?? ""} onChange={(e) => setRange({ simulationId: Number(e.target.value) })}>
-            {completed.map((s) => <option key={s.simulationId} value={s.simulationId}>{fmtDate(s.startDate)} – {fmtDate(s.endDate)} · {words(s.scenario)}</option>)}
-          </select>
-        </label>
-        <label>
+          <SimulationSelect className="w-full" simulations={completed} value={selected?.simulationId} onChange={(id) => setRange({ simulationId: id })} />
+        </div>
+        <div>
           <span className="label">From</span>
-          <input type="date" className="input" min={selected?.startDate} max={r?.to} value={r?.from ?? ""} onChange={(e) => e.target.value && setRange({ simulationId: r?.simulationId, from: e.target.value, asOf: r?.to })} />
-        </label>
-        <label>
+          <DateInput className="w-40" min={selected?.startDate} max={r?.to} value={r?.from} onChange={(d) => setRange({ simulationId: r?.simulationId, from: d, asOf: r?.to })} />
+        </div>
+        <div>
           <span className="label">To</span>
-          <input type="date" className="input" min={r?.from} max={selected?.endDate} value={r?.to ?? ""} onChange={(e) => e.target.value && setRange({ simulationId: r?.simulationId, from: r?.from, asOf: e.target.value })} />
-        </label>
+          <DateInput className="w-40" min={r?.from} max={selected?.endDate} value={r?.to} onChange={(d) => setRange({ simulationId: r?.simulationId, from: r?.from, asOf: d })} />
+        </div>
         {selected && (
           <button className="btn-ghost" onClick={() => setRange({ simulationId: selected.simulationId, from: selected.startDate, asOf: selected.endDate })}>Whole simulation</button>
         )}

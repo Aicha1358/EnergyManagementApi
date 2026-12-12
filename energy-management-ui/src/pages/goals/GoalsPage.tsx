@@ -7,6 +7,7 @@ import { NoHouse } from "../../components/NoHouse";
 import { Banner, ConfirmButton, EmptyState, Field, PageHeader, PageLoader, ProgressBar, Spinner } from "../../components/ui";
 import { useHouse } from "../../layout/HouseContext";
 import { fmtDateTime, fmtKwh, fmtPercent, fmtTl, parseDateOnly } from "../../lib/format";
+import { MonthInput } from "../../components/pickers";
 
 const alertInfo: Record<AlertType, { label: string; icon: LucideIcon; tone: string }> = {
   GoalReached80: { label: "80% of goal", icon: Gauge, tone: "bg-amber-50 text-amber-600" },
@@ -207,7 +208,7 @@ function GoalForm({ goal, defaultMonth, busy, error, onCancel, onSave }: {
       <h2 className="font-semibold">{goal ? `Edit goal · ${monthText(goal.goalMonth)}` : "Set a monthly goal"}</h2>
       {error && <Banner>{error}</Banner>}
       <Field label="Month" hint="Saving again for the same month replaces its goal.">
-        <input className="input" type="month" required value={month} onChange={(e) => setMonth(e.target.value)} disabled={!!goal} />
+        <MonthInput value={month} onChange={setMonth} disabled={!!goal} />
       </Field>
       <div className="grid grid-cols-2 gap-3">
         <Field label="Limit (kWh)"><input className="input" type="number" min={1} step="any" placeholder="e.g. 250" value={kwh} onChange={(e) => setKwh(e.target.value)} /></Field>

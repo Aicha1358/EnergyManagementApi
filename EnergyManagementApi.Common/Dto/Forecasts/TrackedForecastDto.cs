@@ -7,5 +7,7 @@ namespace EnergyManagementApi.Common.Dto.Forecasts
         public decimal PredictedKwh { get; set; }
         public decimal ActualKwh { get; set; }
         public decimal? ErrorPercent { get; set; }
+        /// <summary>Average temperature of the day, when known; null outside the loaded weather range.</summary>
+        public decimal? TemperatureC { get; set; }
     }
 }

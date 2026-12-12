@@ -39,6 +39,16 @@ export function AuthProvider({ children }: { children: ReactNode }) {
     authApi.me().then(setUser).catch(signOut).finally(() => setLoading(false));
   }, [signOut]);
 
+  // Role permissions can change while the app is open (an admin edits a role):
+  // re-read them whenever the user comes back to the tab, so the menu follows.
+  useEffect(() => {
+    const onVisible = () => {
+      if (document.visibilityState === "visible" && tokenStore.get()) authApi.me().then(setUser).catch(() => {});
+    };
+    document.addEventListener("visibilitychange", onVisible);
+    return () => document.removeEventListener("visibilitychange", onVisible);
+  }, []);
+
   const value = useMemo<AuthState>(
     () => ({ user, loading, signIn, signOut, refresh, can: (p) => user?.permissions.includes(p) ?? false }),
     [user, loading, signIn, signOut, refresh],

@@ -423,7 +423,7 @@ export interface Forecast {
   mapePercent?: number | null;
   mapeDays: number;
   days: { date: string; temperatureC: number; temperatureSource: string; predictedKwh: number; predictedCostTl: number }[];
-  tracked: { date: string; predictedKwh: number; actualKwh: number; errorPercent?: number | null }[];
+  tracked: { date: string; predictedKwh: number; actualKwh: number; errorPercent?: number | null; temperatureC?: number | null }[];
   trackedMapePercent?: number | null;
 }
 

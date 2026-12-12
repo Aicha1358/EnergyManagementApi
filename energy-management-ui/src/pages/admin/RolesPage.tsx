@@ -2,6 +2,7 @@ import { useEffect, useState } from "react";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { Plus, Save, Shield, Trash2, Undo2 } from "lucide-react";
 import { roleApi } from "../../api/endpoints";
+import { useAuth } from "../../auth/AuthContext";
 import type { PermissionInfo } from "../../api/types";
 import { Banner, ConfirmButton, Field, Modal, PageHeader, PageLoader, Spinner } from "../../components/ui";
 
@@ -18,6 +19,7 @@ const areaNames: Record<string, string> = {
 
 export function RolesPage() {
   const qc = useQueryClient();
+  const auth = useAuth();
   const roles = useQuery({ queryKey: ["roles"], queryFn: roleApi.all });
   const permissions = useQuery({ queryKey: ["permissions"], queryFn: roleApi.permissions });
   const [selectedId, setSelectedId] = useState<number | null>(null);
@@ -31,7 +33,12 @@ export function RolesPage() {
   const refresh = () => qc.invalidateQueries({ queryKey: ["roles"] });
   const save = useMutation({
     mutationFn: () => roleApi.setPermissions(role!.roleId, keys),
-    onSuccess: (r) => { setNotice({ kind: "success", text: `${r.roleName} now has ${r.permissionKeys.length} permissions. Users get them at their next sign-in.` }); refresh(); },
+    onSuccess: (r) => {
+      setNotice({ kind: "success", text: `${r.roleName} now has ${r.permissionKeys.length} permissions. The server applies them at once; signed-in users see the menu change when they return to the app.` });
+      refresh();
+      // Editing your own role changes your own menu straight away.
+      if (r.roleName === auth.user?.roleName) auth.refresh();
+    },
     onError: (e: Error) => setNotice({ kind: "error", text: e.message }),
   });
   const remove = useMutation({
