@@ -109,6 +109,13 @@ namespace EnergyManagementApi.DataAccess.Concrete
                 .Select(g => new HourlyConsumerTotal(g.Key.OutletId, g.Key.DeviceId, g.Key.Hour, g.Sum(r => r.TotalKwh), g.Sum(r => r.StandbyKwh)))
                 .ToListAsync(cancellationToken);
 
+        public async Task<ReadingGrandTotal> GetGrandTotalAsync(CancellationToken cancellationToken = default)
+        {
+            var count = await _table.AsNoTracking().LongCountAsync(cancellationToken);
+            var kwh = count == 0 ? 0m : await _table.AsNoTracking().SumAsync(r => r.TotalKwh, cancellationToken);
+            return new ReadingGrandTotal(count, kwh);
+        }
+
         public async Task<IReadOnlyList<UnidentifiedLoadDay>> GetUnidentifiedLoadsAsync(int simulationId, DateOnly from, DateOnly to, CancellationToken cancellationToken = default)
         {
             var rows = await InRange(simulationId, from, to)

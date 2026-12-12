@@ -15,6 +15,8 @@ namespace EnergyManagementApi.DataAccess.Interfaces
     public record HourlyConsumerTotal(int OutletId, int? DeviceId, int Hour, decimal TotalKwh, decimal StandbyKwh);
 
     /// <summary>Use of an outlet by no registered appliance on one day, and the average power drawn while it ran.</summary>
+    public record ReadingGrandTotal(long ReadingCount, decimal TotalKwh);
+
     public record UnidentifiedLoadDay(int OutletId, DateOnly Date, decimal TotalKwh, decimal RunningPowerW);
 
     /// <summary>
@@ -31,6 +33,8 @@ namespace EnergyManagementApi.DataAccess.Interfaces
         Task<IReadOnlyList<MonthlyTotal>> GetMonthlyTotalsAsync(int simulationId, CancellationToken cancellationToken = default);
         Task<IReadOnlyList<ConsumerTotal>> GetConsumerTotalsAsync(int simulationId, DateOnly from, DateOnly to, CancellationToken cancellationToken = default);
         Task<IReadOnlyList<HourlyConsumerTotal>> GetHourlyConsumerTotalsAsync(int simulationId, DateOnly from, DateOnly to, CancellationToken cancellationToken = default);
+        /// <summary>All readings of all simulations (for the system overview and the public home page).</summary>
+        Task<ReadingGrandTotal> GetGrandTotalAsync(CancellationToken cancellationToken = default);
         Task<IReadOnlyList<UnidentifiedLoadDay>> GetUnidentifiedLoadsAsync(int simulationId, DateOnly from, DateOnly to, CancellationToken cancellationToken = default);
     }
 }
