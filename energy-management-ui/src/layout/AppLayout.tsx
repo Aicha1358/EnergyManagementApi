@@ -44,7 +44,6 @@ export function AppLayout() {
                   >
                     <item.icon className="h-4.5 w-4.5" />
                     <span className="flex-1">{item.label}</span>
-                    {item.soon && <span className="rounded bg-white/5 px-1.5 py-0.5 text-[10px] text-slate-500">soon</span>}
                   </NavLink>
                 </li>
               ))}

@@ -96,3 +96,74 @@ export const detectionApi = {
   confirm: (houseId: number, body: { outletId: number; templateId?: number; deviceId?: number; deviceName?: string; energyClass?: string }) =>
     api.post<Device>(`Detection/Confirm/${houseId}`, body),
 };
+
+import type { Comparison, Forecast, Goal, RecommendationList, RecommendationStatus, Report, SaveGoalRequest, WhatIfAction, WhatIfResult } from "./types";
+
+export const comparisonApi = {
+  get: (houseId: number, query?: ConsumptionQuery) => api.get<Comparison>(`Comparison/${houseId}`, { ...query }),
+};
+
+export const forecastApi = {
+  get: (houseId: number, query?: ConsumptionQuery) => api.get<Forecast>(`Forecast/${houseId}`, { ...query }),
+};
+
+export const recommendationApi = {
+  byHouse: (houseId: number, status?: RecommendationStatus) => api.get<RecommendationList>(`Recommendation/GetByHouse/${houseId}`, { status }),
+  generate: (houseId: number, query?: ConsumptionQuery) => api.post<RecommendationList>(`Recommendation/Generate/${houseId}`, {}, { ...query }),
+  setStatus: (id: number, status: RecommendationStatus) => api.put(`Recommendation/${id}/Status`, { status }),
+};
+
+export const whatIfApi = {
+  calculate: (houseId: number, actions: WhatIfAction[], query?: ConsumptionQuery) =>
+    api.post<WhatIfResult>(`WhatIf/Calculate/${houseId}`, { actions }, { ...query }),
+  save: (houseId: number, scenarioName: string, actions: WhatIfAction[], query?: ConsumptionQuery) =>
+    api.post<WhatIfResult>(`WhatIf/${houseId}`, { scenarioName, actions }, { ...query }),
+  byHouse: (houseId: number) => api.get<WhatIfResult[]>(`WhatIf/GetByHouse/${houseId}`),
+  byId: (id: number) => api.get<WhatIfResult>(`WhatIf/GetById/${id}`),
+  remove: (id: number) => api.delete(`WhatIf/${id}`),
+};
+
+export const goalApi = {
+  byHouse: (houseId: number) => api.get<Goal[]>(`Goal/GetByHouse/${houseId}`),
+  save: (houseId: number, body: SaveGoalRequest) => api.put<Goal>(`Goal/${houseId}`, body),
+  remove: (id: number) => api.delete(`Goal/${id}`),
+};
+
+export const alertCheckApi = {
+  check: (houseId: number, query?: ConsumptionQuery) => api.post<unknown>(`Alert/Check/${houseId}`, {}, { ...query }),
+};
+
+export const reportApi = {
+  get: (houseId: number, query?: ConsumptionQuery & { from?: string }) => api.get<Report>(`Report/${houseId}`, { ...query }),
+  pdf: (houseId: number, query?: ConsumptionQuery & { from?: string }) => api.download(`Report/${houseId}/Pdf`, { ...query }),
+};
+
+
+import type { CreateUserRequest, PermissionInfo, Profile, Role, SaveTemplateRequest, User } from "./types";
+
+export const userApi = {
+  all: (filter?: { search?: string; roleId?: number; isActive?: boolean }) => api.get<User[]>("User/GetAll", { ...filter }),
+  create: (body: CreateUserRequest) => api.post<User>("User", body),
+  setStatus: (id: number, isActive: boolean) => api.put<User>(`User/${id}/Status`, { isActive }),
+  setRole: (id: number, roleId: number) => api.put<User>(`User/${id}/Role`, { roleId }),
+};
+
+export const roleApi = {
+  all: () => api.get<Role[]>("Role/GetAll"),
+  permissions: () => api.get<PermissionInfo[]>("Role/GetPermissions"),
+  create: (roleName: string, permissionKeys: string[]) => api.post<Role>("Role", { roleName, permissionKeys }),
+  setPermissions: (id: number, permissionKeys: string[]) => api.put<Role>(`Role/${id}/Permissions`, { permissionKeys }),
+  remove: (id: number) => api.delete(`Role/${id}`),
+};
+
+export const profileApi = {
+  get: () => api.get<Profile>("Profile"),
+  update: (body: { fullName: string; phone?: string | null; emailNotifications: boolean }) => api.put<Profile>("Profile", body),
+  changePassword: (currentPassword: string, newPassword: string) => api.put<void>("Profile/ChangePassword", { currentPassword, newPassword }),
+};
+
+export const catalogueAdminApi = {
+  create: (body: SaveTemplateRequest) => api.post<DeviceTemplate>("Catalogue/Template", body),
+  update: (id: number, body: SaveTemplateRequest) => api.put<DeviceTemplate>(`Catalogue/Template/${id}`, body),
+  remove: (id: number) => api.delete(`Catalogue/Template/${id}`),
+};

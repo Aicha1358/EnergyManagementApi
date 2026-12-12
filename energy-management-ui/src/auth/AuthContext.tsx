@@ -9,6 +9,8 @@ interface AuthState {
   loading: boolean;
   signIn: (response: AuthResponse) => void;
   signOut: () => void;
+  /** Reloads the signed-in user, e.g. after the profile changed. */
+  refresh: () => Promise<void>;
   can: (permission: Permission) => boolean;
 }
 
@@ -28,6 +30,8 @@ export function AuthProvider({ children }: { children: ReactNode }) {
     setUser(response.user);
   }, []);
 
+  const refresh = useCallback(async () => setUser(await authApi.me()), []);
+
   useEffect(() => {
     setUnauthorizedHandler(signOut);
     if (!tokenStore.get()) return;
@@ -36,8 +40,8 @@ export function AuthProvider({ children }: { children: ReactNode }) {
   }, [signOut]);
 
   const value = useMemo<AuthState>(
-    () => ({ user, loading, signIn, signOut, can: (p) => user?.permissions.includes(p) ?? false }),
-    [user, loading, signIn, signOut],
+    () => ({ user, loading, signIn, signOut, refresh, can: (p) => user?.permissions.includes(p) ?? false }),
+    [user, loading, signIn, signOut, refresh],
   );
   return <AuthContext.Provider value={value}>{children}</AuthContext.Provider>;
 }

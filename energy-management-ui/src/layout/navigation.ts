@@ -10,7 +10,6 @@ export interface NavItem {
   icon: LucideIcon;
   permission: Permission;
   /** Built in a later step; the route shows a placeholder until then. */
-  soon?: boolean;
 }
 
 export interface NavGroup {
@@ -24,8 +23,8 @@ export const navigation: NavGroup[] = [
     items: [
       { to: "/dashboard", label: "Dashboard", icon: LayoutDashboard, permission: Permissions.DashboardView },
       { to: "/heat-map", label: "Heat map", icon: Flame, permission: Permissions.HeatMapView },
-      { to: "/comparison", label: "Comparison", icon: CalendarRange, permission: Permissions.ComparisonView, soon: true },
-      { to: "/forecast", label: "Forecast", icon: TrendingUp, permission: Permissions.ForecastView, soon: true },
+      { to: "/comparison", label: "Comparison", icon: CalendarRange, permission: Permissions.ComparisonView },
+      { to: "/forecast", label: "Forecast", icon: TrendingUp, permission: Permissions.ForecastView },
     ],
   },
   {
@@ -40,20 +39,20 @@ export const navigation: NavGroup[] = [
   {
     title: "Saving",
     items: [
-      { to: "/recommendations", label: "Recommendations", icon: Lightbulb, permission: Permissions.RecommendationsManage, soon: true },
-      { to: "/what-if", label: "What if?", icon: SlidersHorizontal, permission: Permissions.WhatIfUse, soon: true },
-      { to: "/goals", label: "Goals & alerts", icon: Bell, permission: Permissions.GoalsManage, soon: true },
-      { to: "/reports", label: "Reports", icon: FileText, permission: Permissions.ReportsView, soon: true },
+      { to: "/recommendations", label: "Recommendations", icon: Lightbulb, permission: Permissions.RecommendationsManage },
+      { to: "/what-if", label: "What if?", icon: SlidersHorizontal, permission: Permissions.WhatIfUse },
+      { to: "/goals", label: "Goals & alerts", icon: Bell, permission: Permissions.GoalsManage },
+      { to: "/reports", label: "Reports", icon: FileText, permission: Permissions.ReportsView },
     ],
   },
   {
     title: "Administration",
     items: [
       { to: "/admin", label: "System overview", icon: Gauge, permission: Permissions.SystemOverview },
-      { to: "/admin/users", label: "Users", icon: Users, permission: Permissions.UsersManage, soon: true },
-      { to: "/admin/roles", label: "Roles", icon: Shield, permission: Permissions.RolesManage, soon: true },
-      { to: "/admin/catalogue", label: "Device catalogue", icon: ClipboardList, permission: Permissions.CatalogueManage, soon: true },
-      { to: "/all-houses", label: "All houses", icon: BarChart3, permission: Permissions.HousesViewAll, soon: true },
+      { to: "/admin/users", label: "Users", icon: Users, permission: Permissions.UsersManage },
+      { to: "/admin/roles", label: "Roles", icon: Shield, permission: Permissions.RolesManage },
+      { to: "/admin/catalogue", label: "Device catalogue", icon: ClipboardList, permission: Permissions.CatalogueManage },
+      { to: "/all-houses", label: "All houses", icon: BarChart3, permission: Permissions.HousesViewAll },
     ],
   },
 ];

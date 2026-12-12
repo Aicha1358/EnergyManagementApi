@@ -82,13 +82,14 @@ export function Modal({ title, open, onClose, children, footer, wide }: {
 }
 
 export function KpiCard({ label, value, sub, icon, tone = "brand" }: {
-  label: string; value: ReactNode; sub?: ReactNode; icon: ReactNode; tone?: "brand" | "sky" | "amber" | "violet";
+  label: string; value: ReactNode; sub?: ReactNode; icon: ReactNode; tone?: "brand" | "sky" | "amber" | "violet" | "rose";
 }) {
   const tones = {
     brand: "bg-brand-50 text-brand-600",
     sky: "bg-sky-50 text-sky-600",
     amber: "bg-amber-50 text-amber-600",
     violet: "bg-violet-50 text-violet-600",
+    rose: "bg-rose-50 text-rose-600",
   }[tone];
   return (
     <div className="card p-5">
