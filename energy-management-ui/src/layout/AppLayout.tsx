@@ -69,7 +69,7 @@ export function AppLayout() {
         <header className="flex h-16 shrink-0 items-center gap-3 border-b border-slate-200 bg-white px-4 lg:px-8">
           <button className="btn-ghost p-2 lg:hidden" onClick={() => setMenuOpen(true)} aria-label="Open menu"><Menu className="h-5 w-5" /></button>
 
-          {houses.length > 0 && (
+          {houses.length > 0 && can(Permissions.DashboardView) && (
             <label className="flex items-center gap-2 rounded-lg border border-slate-200 bg-slate-50 py-1 pl-3 pr-1">
               <Home className="h-4 w-4 text-brand-600" />
               <select

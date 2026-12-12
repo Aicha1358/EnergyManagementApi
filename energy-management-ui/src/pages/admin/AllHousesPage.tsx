@@ -4,12 +4,16 @@ import { useNavigate } from "react-router-dom";
 import { Building2, Search } from "lucide-react";
 import { houseApi } from "../../api/endpoints";
 import { EmptyState, PageHeader, PageLoader } from "../../components/ui";
+import { useAuth } from "../../auth/AuthContext";
+import { Permissions } from "../../auth/permissions";
 import { useHouse } from "../../layout/HouseContext";
 import { fmtDate, fmtNum, words } from "../../lib/format";
 
 /** Every house in the system, for roles that may view all houses. Opening one makes it the selected house. */
 export function AllHousesPage() {
   const { select } = useHouse();
+  const { can } = useAuth();
+  const canOpen = can(Permissions.DashboardView);
   const navigate = useNavigate();
   const houses = useQuery({ queryKey: ["all-houses"], queryFn: houseApi.all });
   const [search, setSearch] = useState("");
@@ -25,7 +29,7 @@ export function AllHousesPage() {
 
   return (
     <>
-      <PageHeader title="All houses" subtitle="Every registered house. Open one to see its dashboard, heat map and reports." />
+      <PageHeader title="All houses" subtitle={canOpen ? "Every registered house. Open one to see its dashboard, heat map and reports." : "Every registered house in the system."} />
       <div className="card mb-5 flex flex-wrap items-end gap-3 p-4">
         <label className="relative min-w-64 flex-1">
           <span className="label">Search</span>
@@ -67,7 +71,7 @@ export function AllHousesPage() {
                   <td className="px-4 py-2.5 text-slate-500">{h.tariffName}</td>
                   <td className="whitespace-nowrap px-4 py-2.5 text-xs text-slate-500">{fmtDate(h.createdAt.slice(0, 10))}</td>
                   <td className="px-4 py-2.5 text-right">
-                    <button className="btn-secondary h-8 text-xs" onClick={() => { select(h.houseId); navigate("/dashboard"); }}>Open</button>
+                    {canOpen && <button className="btn-secondary h-8 text-xs" onClick={() => { select(h.houseId); navigate("/dashboard"); }}>Open</button>}
                   </td>
                 </tr>
               ))}
