@@ -13,6 +13,7 @@ namespace EnergyManagementApi.Business.Concrete
         public const int HorizonDays = 7;
         public const int TrainingWindowDays = 60;
         public const int AccuracyWindowDays = 30;
+        public const int HistoryDays = 14;
 
         private readonly IConsumptionSourceService _sourceService;
         private readonly IEnergyReadingRepository _readingRepository;
@@ -105,6 +106,13 @@ namespace EnergyManagementApi.Business.Concrete
                 MapeDays = mapeDays,
                 Days = days,
                 Tracked = tracked,
+                History = samples.Skip(Math.Max(0, samples.Count - HistoryDays))
+                    .Select(s => new ForecastHistoryDayDto
+                    {
+                        Date = s.Date,
+                        ActualKwh = ConsumptionMath.Kwh((decimal)s.Kwh),
+                        TemperatureC = Math.Round((decimal)s.TemperatureC, 1)
+                    }).ToList(),
                 TrackedMapePercent = Mape(tracked.Where(t => t.ActualKwh > 0).Select(t => ((double)t.PredictedKwh, (double)t.ActualKwh)))
             };
         }

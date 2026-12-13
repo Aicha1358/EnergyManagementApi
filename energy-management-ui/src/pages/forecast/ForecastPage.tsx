@@ -29,8 +29,12 @@ interface Point {
 /** One point per calendar day, so days without data show as gaps instead of being skipped. */
 function buildPoints(f: Forecast): Point[] {
   const byDate = new Map<string, Point>();
+  for (const h of f.history ?? []) {
+    byDate.set(h.date, { date: h.date, actual: h.actualKwh, past: true, temperature: h.temperatureC });
+  }
   for (const t of f.tracked) {
-    byDate.set(t.date, { date: t.date, actual: t.actualKwh, forecast: t.predictedKwh, past: true, errorPercent: t.errorPercent, temperature: t.temperatureC ?? undefined });
+    const known = byDate.get(t.date);
+    byDate.set(t.date, { date: t.date, actual: t.actualKwh, forecast: t.predictedKwh, past: true, errorPercent: t.errorPercent, temperature: t.temperatureC ?? known?.temperature });
   }
   for (const d of f.days) {
     byDate.set(d.date, { date: d.date, forecast: d.predictedKwh, ahead: d.predictedKwh, temperature: d.temperatureC, cost: d.predictedCostTl, source: d.temperatureSource });
@@ -125,23 +129,23 @@ export function ForecastPage() {
                     p.forecast != null && !p.past && { name: "Forecast", value: `${fmtKwh(p.forecast, 2)}${p.cost != null ? ` · ${fmtTl(p.cost)}` : ""}`, color: chartColors.brand },
                     p.temperature != null && { name: "Temperature", value: `${fmtNum(p.temperature, 1)} °C${p.source ? ` (${sourceText[p.source] ?? p.source})` : ""}`, color: chartColors.amber },
                   ].filter(Boolean) as { name: string; value: string; color: string }[];
-                  if (rows.length === 0) rows.push({ name: "No data", value: "this day was not forecast", color: chartColors.axis });
+                  if (rows.length === 0) rows.push({ name: "No data", value: "no reading for this day", color: chartColors.axis });
                   return <ChartTooltip active={active} label={parseDateOnly(p.date).toLocaleDateString("en-GB", { weekday: "short", day: "2-digit", month: "short" })} rows={rows} />;
                 }}
               />
               <Legend iconType="circle" wrapperStyle={{ fontSize: 12 }} />
               <ReferenceLine yAxisId="kwh" x={f.asOf} stroke={chartColors.axis} strokeDasharray="2 3" label={{ value: "Today", position: "top", offset: 8, fontSize: 11, fill: chartColors.axis }} />
               <Area yAxisId="kwh" dataKey="ahead" name="Days ahead" tooltipType="none" stroke="none" fill="url(#fcArea)" connectNulls={false} isAnimationActive={false} />
-              {f.tracked.length > 0 && <Line yAxisId="kwh" dataKey="actual" name="Actual" stroke={chartColors.brandDark} strokeWidth={2.5} dot={{ r: 2 }} connectNulls={false} />}
+              <Line yAxisId="kwh" dataKey="actual" name="Actual" stroke={chartColors.brandDark} strokeWidth={2.5} dot={{ r: 2 }} connectNulls={false} />
               <Line yAxisId="kwh" dataKey="forecast" name="Forecast" stroke={chartColors.brand} strokeWidth={2} strokeDasharray="6 3" dot={{ r: 2 }} connectNulls={false} />
               <Line yAxisId="temp" dataKey="temperature" name="Temperature" stroke={chartColors.amber} strokeWidth={1.5} dot={false} connectNulls={false} />
             </ComposedChart>
           </ResponsiveContainer>
         </div>
         <p className="mt-3 text-xs leading-relaxed text-slate-500">
-          <b className="font-medium text-slate-600">Actual</b> is what the simulation measured. <b className="font-medium text-slate-600">Forecast</b> is the model's prediction:
+          <b className="font-medium text-slate-600">Actual</b> is what the simulation measured over the last two weeks. <b className="font-medium text-slate-600">Forecast</b> is the model's prediction:
           left of today it is the forecast saved earlier for that day, so the gap between the two lines is the model's error; right of today it is the new forecast.
-          Past days are compared only if a forecast was made for them earlier (by opening this page with an earlier date); other days stay empty.
+          A forecast line appears on past days only if a forecast was made for them earlier (by opening this page with an earlier date).
           The shaded <b className="font-medium text-slate-600">Days ahead</b> area marks the forecast period.
           <b className="font-medium text-slate-600"> Temperature</b> (right axis) is the day's average in the house's city: measured for past days, from the weather forecast or the seasonal average ahead.
           The model predicts use from it, so colder days mean more heating and higher use.

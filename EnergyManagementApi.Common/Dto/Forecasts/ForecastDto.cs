@@ -27,6 +27,8 @@ namespace EnergyManagementApi.Common.Dto.Forecasts
 
         /// <summary>Saved forecasts of the last 30 days and their actual values.</summary>
         public IReadOnlyList<TrackedForecastDto> Tracked { get; set; } = Array.Empty<TrackedForecastDto>();
+        /// <summary>Measured use of the last days up to AsOf (at most 14), shown as the actual line.</summary>
+        public IReadOnlyList<ForecastHistoryDayDto> History { get; set; } = Array.Empty<ForecastHistoryDayDto>();
         public decimal? TrackedMapePercent { get; set; }
     }
 }

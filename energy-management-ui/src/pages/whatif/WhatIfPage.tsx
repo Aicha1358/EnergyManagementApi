@@ -208,12 +208,21 @@ export function WhatIfPage() {
                       a.actionType === "ShiftToNight" ? `${a.deviceName} from ${hourLabel(a.newStartHour ?? 22)}` :
                       a.actionType === "ReduceUsage" ? `${a.deviceName}, ${fmtNum(a.hoursReduced, 1)} h less a day` :
                       a.actionType === "ReplaceDevice" ? `${a.deviceName} → ${a.newTemplateName}` : `Switch to ${a.newTariffName}`;
+                    const alreadyThere = a.actionType === "ShiftToNight" && Math.abs(a.savingTl) < 0.01;
                     return (
-                      <li key={i} className="flex items-center justify-between gap-3 rounded-lg bg-slate-50 px-3 py-2.5">
-                        <span className="flex min-w-0 items-center gap-2 text-sm"><Icon className="h-4 w-4 shrink-0 text-brand-700" /><span className="truncate">{detail}</span></span>
-                        <span className={`whitespace-nowrap text-sm font-semibold tabular-nums ${a.savingTl >= 0 ? "text-brand-700" : "text-rose-600"}`}>
-                          {a.savingTl >= 0 ? "−" : "+"}{fmtTl(Math.abs(a.savingTl))} <span className="font-normal text-slate-400">· {fmtKwh(Math.abs(a.savingKwh))}</span>
-                        </span>
+                      <li key={i} className="rounded-lg bg-slate-50 px-3 py-2.5">
+                        <div className="flex items-center justify-between gap-3">
+                          <span className="flex min-w-0 items-center gap-2 text-sm"><Icon className="h-4 w-4 shrink-0 text-brand-700" /><span className="truncate">{detail}</span></span>
+                          <span className={`whitespace-nowrap text-sm font-semibold tabular-nums ${a.savingTl >= 0 ? "text-brand-700" : "text-rose-600"}`}>
+                            {a.savingTl >= 0 ? "−" : "+"}{fmtTl(Math.abs(a.savingTl))} <span className="font-normal text-slate-400">· {fmtKwh(Math.abs(a.savingKwh))}</span>
+                          </span>
+                        </div>
+                        {alreadyThere && (
+                          <p className="mt-1.5 text-xs text-slate-500">
+                            No change: in this simulation the {a.deviceName?.toLowerCase()} already runs in the same price period
+                            (the Saving scenario moves shiftable appliances to the night). Pick a Normal, Winter, Summer or Holiday simulation to see the effect.
+                          </p>
+                        )}
                       </li>
                     );
                   })}
