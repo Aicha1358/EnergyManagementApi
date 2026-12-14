@@ -21,6 +21,10 @@ const scenarios: { value: ScenarioType; text: string }[] = [
 /** Same limit as the API (SimulationLimits.MaxPerHouse). */
 const maxSimulations = 10;
 
+/** Same limit as the API (SimulationLimits.DaysAroundToday): from 15 days before today to 15 days after. */
+const daysAroundToday = 15;
+const shiftDays = (date: Date, days: number) => new Date(date.getFullYear(), date.getMonth(), date.getDate() + days);
+
 const statusStyle: Record<SimulationStatus, { cls: string; icon: typeof Clock }> = {
   Pending: { cls: "bg-slate-100 text-slate-600", icon: Clock },
   Running: { cls: "bg-sky-50 text-sky-700", icon: Clock },
@@ -32,9 +36,11 @@ export function SimulationsPage() {
   const { house, loading } = useHouse();
   const queryClient = useQueryClient();
   const today = new Date();
+  const earliest = toIsoDate(shiftDays(today, -daysAroundToday));
+  const latest = toIsoDate(shiftDays(today, daysAroundToday));
   const [form, setForm] = useState({
-    startDate: toIsoDate(new Date(today.getFullYear(), today.getMonth() - 2, 1)),
-    endDate: toIsoDate(new Date(today.getFullYear(), today.getMonth(), 0)),
+    startDate: earliest,
+    endDate: toIsoDate(today),
     scenario: "Normal" as ScenarioType,
     includeUnidentifiedLoads: true,
   });
@@ -66,10 +72,10 @@ export function SimulationsPage() {
         <form onSubmit={submit} className="card space-y-4 p-5 lg:col-span-2">
           <h2 className="font-semibold text-slate-900">New simulation</h2>
           <div className="grid grid-cols-2 gap-3">
-            <Field label="From"><DateInput className="w-full" value={form.startDate} onChange={(d) => setForm({ ...form, startDate: d })} /></Field>
-            <Field label="To"><DateInput className="w-full" min={form.startDate} value={form.endDate} onChange={(d) => setForm({ ...form, endDate: d })} /></Field>
+            <Field label="From"><DateInput className="w-full" min={earliest} max={latest} value={form.startDate} onChange={(d) => setForm({ ...form, startDate: d, endDate: form.endDate < d ? d : form.endDate })} /></Field>
+            <Field label="To"><DateInput className="w-full" min={form.startDate} max={latest} value={form.endDate} onChange={(d) => setForm({ ...form, endDate: d })} /></Field>
           </div>
-          <p className="-mt-2 text-xs text-slate-400">Up to 366 days. Past dates use observed temperatures, future ones the forecast or seasonal averages.</p>
+          <p className="-mt-2 text-xs text-slate-400">From 15 days before today to 15 days after. Past days use observed temperatures, future days the weather forecast.</p>
           <div>
             <span className="label">Scenario</span>
             <div className="space-y-2">

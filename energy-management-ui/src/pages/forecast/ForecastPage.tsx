@@ -30,12 +30,12 @@ interface Point {
 function buildPoints(f: Forecast): Point[] {
   const byDate = new Map<string, Point>();
   for (const h of f.history ?? []) {
-    byDate.set(h.date, { date: h.date, actual: h.actualKwh, past: true, temperature: h.temperatureC });
+    const errorPercent = h.predictedKwh != null && h.actualKwh > 0 ? (Math.abs(h.predictedKwh - h.actualKwh) * 100) / h.actualKwh : null;
+    byDate.set(h.date, { date: h.date, actual: h.actualKwh, forecast: h.predictedKwh ?? undefined, past: true, errorPercent, temperature: h.temperatureC });
   }
-  for (const t of f.tracked) {
-    const known = byDate.get(t.date);
-    byDate.set(t.date, { date: t.date, actual: t.actualKwh, forecast: t.predictedKwh, past: true, errorPercent: t.errorPercent, temperature: t.temperatureC ?? known?.temperature });
-  }
+  // Start the shaded area at today, so it joins the past lines without a gap.
+  const today = byDate.get(f.asOf);
+  if (today) today.ahead = today.forecast ?? today.actual;
   for (const d of f.days) {
     byDate.set(d.date, { date: d.date, forecast: d.predictedKwh, ahead: d.predictedKwh, temperature: d.temperatureC, cost: d.predictedCostTl, source: d.temperatureSource });
   }
@@ -94,8 +94,8 @@ export function ForecastPage() {
         />
         <KpiCard
           label="Accuracy (MAPE)"
-          value={f.trackedMapePercent != null ? fmtPercent(f.trackedMapePercent) : f.mapePercent != null ? fmtPercent(f.mapePercent) : "–"}
-          sub={f.trackedMapePercent != null ? `average error over the last ${f.tracked.length} days` : `fit error over ${f.mapeDays} days`}
+          value={f.mapePercent != null ? fmtPercent(f.mapePercent) : "–"}
+          sub={`average error over the last ${f.mapeDays} days`}
           icon={<Gauge className="h-5 w-5" />}
           tone="amber"
         />
@@ -125,7 +125,7 @@ export function ForecastPage() {
                   if (!p) return null;
                   const rows = [
                     p.actual != null && { name: "Actual", value: fmtKwh(p.actual, 2), color: chartColors.brandDark },
-                    p.forecast != null && p.past && { name: "Forecast (made earlier)", value: `${fmtKwh(p.forecast, 2)}${p.errorPercent != null ? ` · ${fmtPercent(p.errorPercent)} off` : ""}`, color: chartColors.brand },
+                    p.forecast != null && p.past && { name: "Model (backtest)", value: `${fmtKwh(p.forecast, 2)}${p.errorPercent != null ? ` · ${fmtPercent(p.errorPercent)} off` : ""}`, color: chartColors.brand },
                     p.forecast != null && !p.past && { name: "Forecast", value: `${fmtKwh(p.forecast, 2)}${p.cost != null ? ` · ${fmtTl(p.cost)}` : ""}`, color: chartColors.brand },
                     p.temperature != null && { name: "Temperature", value: `${fmtNum(p.temperature, 1)} °C${p.source ? ` (${sourceText[p.source] ?? p.source})` : ""}`, color: chartColors.amber },
                   ].filter(Boolean) as { name: string; value: string; color: string }[];
@@ -143,9 +143,9 @@ export function ForecastPage() {
           </ResponsiveContainer>
         </div>
         <p className="mt-3 text-xs leading-relaxed text-slate-500">
-          <b className="font-medium text-slate-600">Actual</b> is what the simulation measured over the last two weeks. <b className="font-medium text-slate-600">Forecast</b> is the model's prediction:
-          left of today it is the forecast saved earlier for that day, so the gap between the two lines is the model's error; right of today it is the new forecast.
-          A forecast line appears on past days only if a forecast was made for them earlier (by opening this page with an earlier date).
+          <b className="font-medium text-slate-600">Actual</b> is what the selected simulation measured over the last 30 days. <b className="font-medium text-slate-600">Forecast</b> is the model's prediction:
+          left of today each day is predicted only from the days before it (a backtest), so the gap between the two lines is the model's error and gives the accuracy above;
+          right of today it is the forecast for the next 7 days.
           The shaded <b className="font-medium text-slate-600">Days ahead</b> area marks the forecast period.
           <b className="font-medium text-slate-600"> Temperature</b> (right axis) is the day's average in the house's city: measured for past days, from the weather forecast or the seasonal average ahead.
           The model predicts use from it, so colder days mean more heating and higher use.

@@ -424,7 +424,7 @@ export interface Forecast {
   mapeDays: number;
   days: { date: string; temperatureC: number; temperatureSource: string; predictedKwh: number; predictedCostTl: number }[];
   tracked: { date: string; predictedKwh: number; actualKwh: number; errorPercent?: number | null; temperatureC?: number | null }[];
-  history: { date: string; actualKwh: number; temperatureC: number }[];
+  history: { date: string; actualKwh: number; predictedKwh?: number | null; temperatureC: number }[];
   trackedMapePercent?: number | null;
 }
 

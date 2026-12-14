@@ -13,7 +13,6 @@ namespace EnergyManagementApi.Business.Concrete
         public const int HorizonDays = 7;
         public const int TrainingWindowDays = 60;
         public const int AccuracyWindowDays = 30;
-        public const int HistoryDays = 14;
 
         private readonly IConsumptionSourceService _sourceService;
         private readonly IEnergyReadingRepository _readingRepository;
@@ -91,7 +90,10 @@ namespace EnergyManagementApi.Business.Concrete
                     day.TemperatureC = Math.Round((decimal)temperature.AvgTempC, 1);
                 }
             }
-            var (mape, mapeDays) = Backtest(samples, asOf);
+            var backtest = Backtest(samples, asOf);
+            var tested = samples.Where(s => s.Kwh > 0 && backtest.ContainsKey(s.Date)).ToList();
+            var mape = Mape(tested.Select(s => (backtest[s.Date], s.Kwh)));
+            var mapeDays = tested.Count;
 
             return new ForecastDto
             {
@@ -106,11 +108,12 @@ namespace EnergyManagementApi.Business.Concrete
                 MapeDays = mapeDays,
                 Days = days,
                 Tracked = tracked,
-                History = samples.Skip(Math.Max(0, samples.Count - HistoryDays))
+                History = samples.Where(s => s.Date > asOf.AddDays(-AccuracyWindowDays))
                     .Select(s => new ForecastHistoryDayDto
                     {
                         Date = s.Date,
                         ActualKwh = ConsumptionMath.Kwh((decimal)s.Kwh),
+                        PredictedKwh = backtest.TryGetValue(s.Date, out var predicted) ? ConsumptionMath.Kwh((decimal)predicted) : null,
                         TemperatureC = Math.Round((decimal)s.TemperatureC, 1)
                     }).ToList(),
                 TrackedMapePercent = Mape(tracked.Where(t => t.ActualKwh > 0).Select(t => ((double)t.PredictedKwh, (double)t.ActualKwh)))
@@ -195,21 +198,21 @@ namespace EnergyManagementApi.Business.Concrete
         /// Predicts each of the last 30 days from the days before it only (with the method that much data
         /// would choose) and measures the error. Days need at least 7 earlier days to be tested.
         /// </summary>
-        private (decimal? Mape, int Days) Backtest(IReadOnlyList<ForecastSample> samples, DateOnly asOf)
+        private Dictionary<DateOnly, double> Backtest(IReadOnlyList<ForecastSample> samples, DateOnly asOf)
         {
-            var pairs = new List<(double Predicted, double Actual)>();
+            var predictions = new Dictionary<DateOnly, double>();
             for (var i = 0; i < samples.Count; i++)
             {
                 var day = samples[i];
-                if (day.Date <= asOf.AddDays(-AccuracyWindowDays) || i < MovingAverageForecaster.WindowDays || day.Kwh <= 0)
+                if (day.Date <= asOf.AddDays(-AccuracyWindowDays) || i < MovingAverageForecaster.WindowDays)
                 {
                     continue;
                 }
                 var training = samples.Skip(Math.Max(0, i - TrainingWindowDays)).Take(Math.Min(i, TrainingWindowDays)).ToList();
                 var model = _forecasterSelector.For(training.Count).Fit(training);
-                pairs.Add((model.Predict(day.TemperatureC), day.Kwh));
+                predictions[day.Date] = Math.Max(0, model.Predict(day.TemperatureC));
             }
-            return (Mape(pairs), pairs.Count);
+            return predictions;
         }
 
         private static decimal? Mape(IEnumerable<(double Predicted, double Actual)> pairs)
